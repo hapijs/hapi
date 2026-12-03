@@ -238,6 +238,40 @@ describe('validation', () => {
             expect(res.statusCode).to.equal(403);
         });
 
+        it('retains data of custom Boom validation error', async () => {
+
+            const myError = Boom.badRequest('My message', { my: 'data' });
+
+            const server = Hapi.server();
+            server.validator(Joi);
+            server.ext('onPreResponse', (request, h) => {
+
+                const { response } = request;
+                if (response.isBoom) {
+                    response.output.payload.data = response.data;
+                }
+
+                return h.continue;
+            });
+
+            server.route({
+                method: 'GET',
+                path: '/',
+                handler: () => 'ok',
+                options: {
+                    validate: {
+                        query: Joi.object({
+                            dummy: Joi.required().error(myError)
+                        })
+                    }
+                }
+            });
+
+            const res = await server.inject('/');
+            expect(res.statusCode).to.equal(400);
+            expect(res.result.data).to.equal({ my: 'data' });
+        });
+
         it('validates valid input with validation options', async () => {
 
             const server = Hapi.server({ routes: { validate: { options: { convert: false } } } });
