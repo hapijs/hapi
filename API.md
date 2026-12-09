@@ -3718,7 +3718,7 @@ the same. The following is the complete list of steps a request can go through:
 Lifecycle methods are the interface between the framework and the application. Many of the request
 lifecycle steps: [extensions](#server.ext()), [authentication](#authentication-scheme),
 [handlers](#route.options.handler), [pre-handler methods](#route.options.pre), and
-[`failAction` function values](#lifecycle-failAction) are lifecyle methods provided by the
+[`failAction` function values](#lifecycle-failAction) are lifecycle methods provided by the
 developer and executed by the framework.
 
 Each lifecycle method is a function with the signature `await function(request, h, [err])` where:
@@ -3827,7 +3827,7 @@ Note that these rules apply somewhat differently when used in a [pre-handler met
 
 A takeover response is a [`response object`](#response-object) on which [`response.takeover()`](#response.takever())
 was called to signal that the [lifecycle method](#lifecycle-methods) return value should be set as
-the response and skip to immediately validate and trasmit the value, bypassing other lifecycle
+the response and skip to immediately validate and transmit the value, bypassing other lifecycle
 steps.
 
 #### <a name="lifecycle-failAction" /> `failAction` configuration
@@ -4815,7 +4815,7 @@ The parsed request URI.
 Returns a [`response`](#response-object) which you can pass to [h.response()](#h.response()) where:
 - `source` - the value to set as the source of [h.response()](#h.response()), optional.
 - `options` - optional object with the following optional properties:
-    - `variety` - a sting name of the response type (e.g. `'file'`).
+    - `variety` - a string name of the response type (e.g. `'file'`).
     - `prepare` - a function with the signature `async function(response)` used to prepare the response after it is returned by a [lifecycle method](#lifecycle-methods) such as setting a file descriptor, where:
         - `response` - the response object being prepared.
         - must return the prepared response object (`response`).
