@@ -508,7 +508,7 @@ describe('Response', () => {
             server.route({ method: 'GET', path: '/', handler });
             const res = await server.inject({ url: '/', headers: { 'if-modified-since': mdate, 'accept-encoding': 'gzip' } });
             expect(res.statusCode).to.equal(304);
-            expect(res.headers.etag).to.equal('"abc-gzip"');
+            expect(res.headers.etag).to.equal('W/"abc"');
         });
     });
 

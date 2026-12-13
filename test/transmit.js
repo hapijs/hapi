@@ -288,8 +288,7 @@ describe('transmission', () => {
             expect(res1.headers.etag).to.exist();
             expect(res1.headers.etag).to.not.contain('-');
 
-            const baseTag = res1.headers.etag.slice(0, -1);
-            const gzipTag = baseTag + '-gzip"';
+            const gzipTag = 'W/' + res1.headers.etag;
 
             // Conditional request
 
@@ -319,13 +318,29 @@ describe('transmission', () => {
 
             const res6 = await server.inject({ url: '/', headers: { 'accept-encoding': 'deflate' } });
             expect(res6.statusCode).to.equal(200);
-            expect(res6.headers.etag).to.equal(baseTag + '-deflate"');
+            expect(res6.headers.etag).to.equal(gzipTag);
 
             // Conditional request with accept-encoding (gzip)
 
             const res7 = await server.inject({ url: '/', headers: { 'if-none-match': res6.headers.etag, 'accept-encoding': 'gzip' } });
             expect(res7.statusCode).to.equal(304);
             expect(res7.headers.etag).to.equal(gzipTag);
+        });
+
+        it('matches a legacy content-encoding etag', async () => {
+
+            const server = Hapi.server({ compression: { minBytes: 1 } });
+            await server.register(Inert);
+            server.route({ method: 'GET', path: '/', handler: { file: __dirname + '/../package.json' } });
+
+            const res1 = await server.inject('/');
+            expect(res1.statusCode).to.equal(200);
+            expect(res1.headers.etag).to.exist();
+
+            const legacyTag = res1.headers.etag.slice(0, -1) + '-gzip"';
+            const res2 = await server.inject({ url: '/', headers: { 'if-none-match': legacyTag, 'accept-encoding': 'gzip' } });
+            expect(res2.statusCode).to.equal(304);
+            expect(res2.headers.etag).to.equal('W/' + res1.headers.etag);
         });
 
         it('matches etag with weak designator', async () => {
@@ -744,7 +759,7 @@ describe('transmission', () => {
             expect(res3.statusCode).to.equal(200);
             expect(res3.headers.vary).to.equal('accept-encoding');
             expect(res3.headers.etag).to.not.equal(res2.headers.etag);
-            expect(res3.headers.etag).to.equal(res2.headers.etag.slice(0, -1) + '-gzip"');
+            expect(res3.headers.etag).to.equal('W/' + res2.headers.etag);
             expect(res3.headers['last-modified']).to.equal(res2.headers['last-modified']);
         });
 
@@ -1411,7 +1426,7 @@ describe('transmission', () => {
             const res = await server.inject({ url: '/', headers: { 'accept-encoding': 'gzip' } });
             expect(res.statusCode).to.equal(200);
             expect(res.headers.etag).to.exist();
-            expect(res.headers.etag).to.match(/-gzip"$/);
+            expect(res.headers.etag).to.equal('W/"abc"');
             expect(res.headers.vary).to.equal('accept-encoding');
         });
 
@@ -1424,7 +1439,7 @@ describe('transmission', () => {
             const res = await server.inject({ url: '/', headers: { 'accept-encoding': 'gzip' } });
             expect(res.statusCode).to.equal(200);
             expect(res.headers.etag).to.exist();
-            expect(res.headers.etag).to.equal('"abc-gzip"');
+            expect(res.headers.etag).to.equal('W/"abc"');
             expect(res.headers['content-encoding']).to.equal('gzip');
             expect(res.headers.vary).to.not.exist();
         });
