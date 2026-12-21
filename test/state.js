@@ -142,6 +142,85 @@ describe('state', () => {
         expect(res.headers['set-cookie']).to.not.exist();
     });
 
+    it('sets cookies with the same name and different domains', async () => {
+
+        const server = Hapi.server();
+        server.state('session', { isSecure: false, isHttpOnly: false, isSameSite: false });
+        server.route({
+            method: 'GET', path: '/', handler: (request, h) => {
+
+                h.unstate('session', { domain: 'xyz.abc.com' });
+                h.state('session', 'new', { domain: 'abc.com' });
+                return 'ok';
+            }
+        });
+
+        const res = await server.inject('/');
+        expect(res.statusCode).to.equal(200);
+        expect(res.headers['set-cookie']).to.equal([
+            'session=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Domain=xyz.abc.com',
+            'session=new; Domain=abc.com'
+        ]);
+    });
+
+    it('sets cookies with the same name and different paths', async () => {
+
+        const server = Hapi.server();
+        server.state('a', { isSecure: false, isHttpOnly: false, isSameSite: false, path: '/' });
+        server.route({ method: 'GET', path: '/', handler: (request, h) => h.response('ok').state('a', 'x').state('a', 'y', { path: '/sub' }) });
+
+        const res = await server.inject('/');
+        expect(res.statusCode).to.equal(200);
+        expect(res.headers['set-cookie']).to.equal(['a=x; Path=/', 'a=y; Path=/sub']);
+    });
+
+    it('overrides a cookie with the same name, domain and path', async () => {
+
+        const server = Hapi.server();
+        server.state('a', { isSecure: false, isHttpOnly: false, isSameSite: false, path: '/', domain: 'abc.com' });
+        server.route({ method: 'GET', path: '/', handler: (request, h) => h.response('ok').state('a', 'x').state('a', 'y', { path: '/', ttl: 1000 }).unstate('b').unstate('b', { path: null }) });
+
+        const res = await server.inject('/');
+        expect(res.statusCode).to.equal(200);
+        expect(res.headers['set-cookie']).to.have.length(2);
+        expect(res.headers['set-cookie'][0]).to.startWith('a=y; Max-Age=1;');
+        expect(res.headers['set-cookie'][0]).to.endWith('; Domain=abc.com; Path=/');
+        expect(res.headers['set-cookie'][1]).to.startWith('b=; Max-Age=0;');
+    });
+
+    it('does not set cookie value automatically when set by the handler on another path', async () => {
+
+        const server = Hapi.server();
+        server.route({ method: 'GET', path: '/', handler: (request, h) => h.response('ok').state('always', 'from-handler', { path: '/sub' }) });
+        server.state('always', { autoValue: 'present' });
+
+        const res = await server.inject('/');
+        expect(res.statusCode).to.equal(200);
+        expect(res.headers['set-cookie']).to.equal(['always=from-handler; Secure; HttpOnly; SameSite=Strict; Path=/sub']);
+    });
+
+    it('clears cookies with the same name and different domains on error 500 response', async () => {
+
+        const server = Hapi.server();
+        server.state('a', { isSecure: false, isHttpOnly: false, isSameSite: false });
+        server.route({
+            method: 'GET', path: '/', handler: (request, h) => {
+
+                h.unstate('a', { domain: 'xyz.abc.com' });
+                h.unstate('a', { domain: 'abc.com' });
+                h.state('a', 'x');
+                throw new Error('Fail');
+            }
+        });
+
+        const res = await server.inject('/');
+        expect(res.statusCode).to.equal(500);
+        expect(res.headers['set-cookie']).to.equal([
+            'a=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Domain=xyz.abc.com',
+            'a=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Domain=abc.com'
+        ]);
+    });
+
     it('sets cookie value automatically', async () => {
 
         const server = Hapi.server();

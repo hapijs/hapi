@@ -4474,6 +4474,11 @@ Sets an HTTP cookie where:
 
 Return value: the current response object.
 
+The server identifies a cookie by its `name`, `domain` and `path`, after it merges `options` with the
+server definition. When a handler sets or clears the same cookie again, the new value replaces the old
+value, but cookies with the same name and a different `domain` or `path` go in different 'Set-Cookie'
+headers. For example, a response can clear a cookie on a subdomain and set it on the parent domain.
+
 #### <a name="response.suffix()" /> `response.suffix(suffix)`
 
 Sets a string suffix when the response is process via `JSON.stringify()` where:
@@ -4509,6 +4514,9 @@ Clears the HTTP cookie by setting an expired value where:
   merged with the server definition.
 
 Return value: the current response object.
+
+Like [`response.state()`](#response.state()), this method only replaces a cookie in the response that
+has the same `name`, `domain` and `path`.
 
 #### <a name="response.vary()" /> `response.vary(header)`
 
