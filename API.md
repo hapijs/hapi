@@ -3926,7 +3926,7 @@ const handler = function (request, h) {
     error.reformat();
     error.output.payload.custom = 'abc_123'; // Add custom key
     throw error;
-});
+};
 ```
 
 When a different error representation is desired, such as an HTML page or a different payload
